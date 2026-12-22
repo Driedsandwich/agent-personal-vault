@@ -145,13 +145,13 @@ Candidate scope:
 
 Local dry-run results:
 
-- Fresh isolated build source: a clean clone fetched candidate commit `b4f1dffc8254f6958790f96eaaf32abc3403b8bb` on a separate Linux build host, in randomized temporary storage outside any maintainer working tree. This commit differs from the final candidate head only in this dry-run section of `docs/RELEASE_PACKAGE_DRY_RUN_PLAN.md`, which is not included in the wheel or sdist.
-- Hash-pinned release requirements installed successfully with Python 3.14.4, pip 26.2.2, setuptools 84.2.1, build 1.6.1, packaging 26.3, and pyproject-hooks 1.3.3; Twine and `cryptography==50.0.0` were installed only in temporary validation environments.
-- Final `python scripts/check_release.py`: passed with 250 tests (39 encryption tests skipped because `cryptography` is not installed in the release-build environment; PR CI runs them in the encrypted-artifact jobs); 27 Python source files compiled and the source privacy policy passed for the complete source inventory.
+- Fresh isolated build source: a clean clone fetched candidate commit `db323123467fc37e8b0cbf311cbd171645cc3208` on macOS, in randomized temporary storage outside any maintainer working tree. This commit differs from the final candidate head only in this dry-run section of `docs/RELEASE_PACKAGE_DRY_RUN_PLAN.md`, which is not included in the wheel or sdist.
+- Hash-pinned release requirements installed successfully with Python 3.13.14, pip 26.2.2, setuptools 84.2.1, build 1.6.1, packaging 26.3, and pyproject-hooks 1.3.3; Twine and `cryptography==50.0.0` were installed only in temporary validation environments.
+- Final `python scripts/check_release.py`: passed with 279 tests (46 encryption tests skipped because `cryptography` is not installed in the release-build environment; PR CI runs them in the encrypted-artifact jobs); 35 Python source files compiled and the source privacy policy passed for the complete source inventory.
 - `python -m build --no-isolation`: completed for exactly one wheel and one sdist; `twine check` passed for both artifacts.
 - Strict artifact privacy policy passed for every regular entry in the complete wheel/sdist pair. The sdist contains only the package, `PKG-INFO`, egg-info metadata, tests, `README.md`, `LICENSE`, `pyproject.toml`, and `setup.cfg`.
 - Wheel metadata reports `agent-personal-vault` version `0.1.23`, contains the `0.1.23` README install examples, and requires exactly `cryptography>=50.0.0` for the encrypted extra.
-- README bytes and the wheel's embedded metadata description body match exactly at SHA-256 `4d74098e7fafcf6f5d1455fbe2016d997cdc2a43978fc9e7fe56964790766b2a`. The distinct complete wheel METADATA digest is `098f6414006c225d99b4c29362124fed97a6d6cde8c35812e805a414f76679c3`.
+- README bytes and the wheel's embedded metadata description body match exactly at SHA-256 `07cacb011d123b64c4d85df05b4039fb463c404925934326c0c2395ec2b43941`. The distinct complete wheel METADATA digest is `33ac4ea825d76054cf2a2d9f6077b92baf024bbb79d23a99ccb5fd9bc3839879`.
 - PyPI `0.1.23` absence check returned HTTP 404 during candidate preparation.
 - A fresh virtual environment installed the wheel with `cryptography==50.0.0`, reported version `0.1.23`, exposed `agent-personal-vault`, `apv-gui`, and `apv-mcp`, and passed `scripts/check_encrypted_artifact.py` (installed encrypted round trip, tamper rejection, and v1-to-v2 migration).
 - The candidate checkout had no tracked-file changes after the dry-run.
@@ -165,8 +165,8 @@ Artifact records:
 
 | Artifact | Size | Entries | SHA-256 |
 | --- | ---: | ---: | --- |
-| `agent_personal_vault-0.1.23-py3-none-any.whl` | 70,599 bytes | 21 | `9c0bc0805887a5ac3a6646d5f86db125dcb45ac7c5fb9229082e3ffc014f619b` |
-| `agent_personal_vault-0.1.23.tar.gz` | 117,729 bytes | 35 | `27895b5cad48472a87722834dd63a06a2509cf9b4b2aa3cdeeb9e54a0db06efb` |
+| `agent_personal_vault-0.1.23-py3-none-any.whl` | 73,777 bytes | 21 | `1ec8bd9ad0d75ac8515b440b4e2397df9d88dbcdaa960b83697243b104618dc9` |
+| `agent_personal_vault-0.1.23.tar.gz` | 128,870 bytes | 39 | `9db37c00dab457177691a6eca78e544f4aab555fbee754ff52a761f34b3a0ca3` |
 
 These hashes identify this dry-run's files only. They do not authorize upload and are not a cross-environment reproducible-build claim. A later publish approval must bind freshly rebuilt artifacts to the approved tag and commit through the canonical release manifest workflow.
 
