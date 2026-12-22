@@ -67,10 +67,13 @@ class ReleaseCheckTests(unittest.TestCase):
 
         candidate_parts = tuple(map(int, candidate.split(".")))
         published_parts = tuple(map(int, published.split(".")))
-        self.assertIn(
-            candidate_parts,
-            (published_parts, (*published_parts[:2], published_parts[2] + 1)),
-        )
+        self.assertEqual(candidate_parts[:2], published_parts[:2])
+        self.assertGreaterEqual(candidate_parts[2], published_parts[2])
+        # A version number may be skipped only when the changelog says it was never released.
+        changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+        for patch in range(published_parts[2] + 1, candidate_parts[2]):
+            skipped = ".".join(map(str, (*published_parts[:2], patch)))
+            self.assertRegex(changelog, rf"(?m)^## {re.escape(skipped)} - not released$")
         self.assertIn("`consent list` はtokenを `c_[redacted]` として表示", readme)
         self.assertIn("consent idは復元できません", readme)
         self.assertIn("`consent list` はtokenを `c_[redacted]` として表示", mcp_setup)
@@ -246,11 +249,11 @@ class ReleaseCheckTests(unittest.TestCase):
         self.assertEqual(project["optional-dependencies"]["encrypted"], ["cryptography>=50.0.0"])
         self.assertIn(
             "python3 -m pip install 'cryptography>=50.0.0' "
-            "'agent-personal-vault[encrypted]==0.1.22'",
+            "'agent-personal-vault[encrypted]==0.1.23'",
             readme,
         )
         self.assertNotIn(
-            "python3 -m pip install 'agent-personal-vault[encrypted]==0.1.22'",
+            "python3 -m pip install 'agent-personal-vault[encrypted]==0.1.23'",
             readme,
         )
         workflow = (root / ".github" / "workflows" / "test.yml").read_text(encoding="utf-8")

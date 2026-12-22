@@ -61,7 +61,9 @@ class GuiConnectionLimitsTests(unittest.TestCase):
     def test_authenticated_body_read_deadline_closes_connection(self):
         def check(server):
             server.gui_session_expires_at = server.monotonic() + gui.GUI_SESSION_TTL_SECONDS
-            cookie = f"{gui.GUI_SESSION_COOKIE}={server.gui_session_token}".encode("ascii")
+            cookie = (
+                f"{gui.GUI_SESSION_COOKIE}={server.gui_session_token}\r\n{gui.GUI_PAGE_KEY_HEADER}: {server.gui_page_key}"
+            ).encode("ascii")
             request = (
                 b"POST /api/storage/acknowledge HTTP/1.0\r\n" + _same_origin_headers(server) + b"Cookie: " + cookie
                 + b"\r\nContent-Length: 2\r\n\r\n{"
@@ -97,7 +99,9 @@ class GuiConnectionLimitsTests(unittest.TestCase):
     def test_complete_authenticated_request_succeeds(self):
         def check(server):
             server.gui_session_expires_at = server.monotonic() + gui.GUI_SESSION_TTL_SECONDS
-            cookie = f"{gui.GUI_SESSION_COOKIE}={server.gui_session_token}".encode("ascii")
+            cookie = (
+                f"{gui.GUI_SESSION_COOKIE}={server.gui_session_token}\r\n{gui.GUI_PAGE_KEY_HEADER}: {server.gui_page_key}"
+            ).encode("ascii")
             context, _ = gui.storage_context(server.store_path, server.storage_context_secret)
             body = f'{{"storage_context":"{context}"}}'.encode("ascii")
             request = (

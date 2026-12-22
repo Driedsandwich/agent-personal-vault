@@ -12,8 +12,13 @@ This changelog records released and unreleased project changes. It does not auth
 
 ## Unreleased
 
+## 0.1.23 - 2026-12-22
+
+Version 0.1.22 was prepared but never tagged or published; its changes are first released in 0.1.23.
+
 ### Security
 
+- The local GUI API requires a per-launch page key, handed only to the launch tab, in addition to the session cookie, and GUI responses refuse to be framed. Everyone who uses `apv-gui` should upgrade.
 - Bind consent requests to the vault they were created for. Requests are listed and can be approved or denied only from that vault; requests created by earlier releases are hidden and must be created again.
 - The local GUI checks the `Host` header on every request and the `Origin` (or `Sec-Fetch-Site: same-origin`) on session-authenticated POSTs and API reads, so a page served from another local port cannot drive the GUI.
 - The local GUI limits concurrent requests and applies one read deadline to the request line, headers, and body.
@@ -22,7 +27,7 @@ This changelog records released and unreleased project changes. It does not auth
 - New encryption requires a passphrase of at least 16 characters and rejects common phrases, repeated patterns, and values made mostly of simple digit, alphabet, or keyboard runs. `--allow-weak-passphrase` remains an explicit override; existing encrypted vaults and KDF migration are unaffected.
 - Store path warnings now report an ancestor directory that other users can write without the sticky bit.
 
-## 0.1.22 - 2026-11-27
+## 0.1.22 - not released
 
 ### Security
 

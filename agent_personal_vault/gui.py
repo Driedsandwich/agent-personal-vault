@@ -46,6 +46,8 @@ from .vault import (
 GUI_BOOTSTRAP_TTL_SECONDS = 300
 GUI_SESSION_TTL_SECONDS = 900
 GUI_SESSION_COOKIE = "apv_session"
+GUI_PAGE_KEY_HEADER = "X-APV-Page-Key"
+GUI_PAGE_KEY_STORAGE = "apv_page_key"
 GUI_REQUEST_TIMEOUT_SECONDS = 10
 GUI_MAX_ACTIVE_REQUESTS = 16
 
@@ -160,10 +162,16 @@ let storageProtection = "plain-json";
 let plaintextAcknowledgedContext = "";
 let revision = 0;
 
+// Every API call carries the key held by the launch tab.
+let pageKey = "";
+try {{ pageKey = sessionStorage.getItem("{GUI_PAGE_KEY_STORAGE}") || ""; }} catch (_err) {{ pageKey = ""; }}
+
 function esc(value) {{ return String(value).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;"); }}
 function api(path, options={{}}) {{
-  return fetch(path, options).then(async r => {{
+  if (!pageKey) return Promise.reject(new Error("このタブは起動時に開いたGUIのタブではありません。元のタブを使うか、apv-guiを起動し直してください。"));
+  return fetch(path, {{...options, headers: {{...(options.headers || {{}}), "{GUI_PAGE_KEY_HEADER}": pageKey}}}}).then(async r => {{
     const data = await r.json().catch(() => ({{}}));
+    if (r.status === 403) throw new Error("接続の期限が切れたか、このタブからは操作できません。apv-guiを起動し直してください。");
     if (!r.ok) throw new Error(data.error || "request failed");
     return data;
   }});
@@ -511,6 +519,24 @@ class Handler(BaseHTTPRequestHandler):
             return False
         return hmac.compare_digest(session.value, self.server.gui_session_token)
 
+    def page_key_ok(self) -> bool:
+        # The launch tab identifies the GUI page; the session cookie alone does not.
+        values = self.headers.get_all(GUI_PAGE_KEY_HEADER) or []
+        if len(values) != 1:
+            return False
+        return hmac.compare_digest(
+            values[0].encode("utf-8", "surrogateescape"),
+            self.server.gui_page_key.encode("utf-8"),
+        )
+
+    def api_ok(self, *, post: bool = False) -> bool:
+        return self.origin_ok(post=post) and self.session_ok() and self.page_key_ok()
+
+    def end_headers(self) -> None:
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        super().end_headers()
+
     def local_host(self) -> str:
         return f"127.0.0.1:{self.server.server_address[1]}"
 
@@ -550,7 +576,9 @@ class Handler(BaseHTTPRequestHandler):
             '<meta http-equiv="refresh" content="0;url=/">'
             "<title>Agent Personal Vault</title></head><body>"
             '<p><a href="/">Continue</a></p>'
-            '<script>location.replace("/");</script>'
+            f"<script>sessionStorage.setItem({json.dumps(GUI_PAGE_KEY_STORAGE)}, "
+            f"{json.dumps(self.server.gui_page_key)});"
+            'location.replace("/");</script>'
             "</body></html>"
         ).encode("utf-8")
         self.send_response(HTTPStatus.OK)
@@ -630,7 +658,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
         if parsed.path in {"/api/profile", "/api/consent/requests", "/api/audit"}:
-            if not self.origin_ok() or not self.session_ok():
+            if not self.api_ok():
                 self.send_json(HTTPStatus.FORBIDDEN, {"error": "forbidden"})
                 return
         if parsed.path == "/api/profile":
@@ -656,7 +684,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self) -> None:
-        if not self.host_ok() or not self.origin_ok(post=True) or not self.session_ok():
+        if not self.host_ok() or not self.api_ok(post=True):
             self.send_json(HTTPStatus.FORBIDDEN, {"error": "forbidden"})
             return
         parsed_path = urlparse(self.path).path
@@ -774,6 +802,7 @@ def configure_gui_server(
     server.gui_bootstrap_used = False  # type: ignore[attr-defined]
     server.gui_bootstrap_expires_at = monotonic() + GUI_BOOTSTRAP_TTL_SECONDS  # type: ignore[attr-defined]
     server.gui_session_token = session_token or secrets.token_urlsafe(32)  # type: ignore[attr-defined]
+    server.gui_page_key = secrets.token_urlsafe(32)  # type: ignore[attr-defined]
     server.gui_session_expires_at = 0.0  # type: ignore[attr-defined]
     server.gui_session_lock = threading.Lock()  # type: ignore[attr-defined]
     server.monotonic = monotonic  # type: ignore[attr-defined]
