@@ -31,7 +31,7 @@
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python3 -m pip install agent-personal-vault==0.1.22
+python3 -m pip install agent-personal-vault==0.1.23
 export APV_STORE="$(mktemp -d)/vault.json"
 
 agent-personal-vault --store "$APV_STORE" init
@@ -107,7 +107,7 @@ Codex、Claude Desktop、Claude Codeなどの設定例は [docs/MCP_CLIENT_SETUP
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python3 -m pip install agent-personal-vault==0.1.22
+python3 -m pip install agent-personal-vault==0.1.23
 ```
 
 開発版:
@@ -122,7 +122,7 @@ python3 -m pip install -e .
 
 ```sh
 . .venv/bin/activate
-python3 -m pip install 'cryptography>=50.0.0' 'agent-personal-vault[encrypted]==0.1.22'
+python3 -m pip install 'cryptography>=50.0.0' 'agent-personal-vault[encrypted]==0.1.23'
 ```
 
 開発版で保存時暗号化を試す場合は、次を使います。
@@ -347,7 +347,7 @@ agent-personal-vault check
 apv-gui --open
 ```
 
-GUIは `127.0.0.1` にだけbindし、起動ごとに5分間・1回限りのbootstrap URLを発行します。最初のアクセス後はtokenをURLから除去し、15分で失効するlocalhost session cookieへ切り替えます。session失効後に続ける場合はGUI processを再起動してください。`--open` はbootstrap URLを直接渡さず、本人だけが読める一時HTMLファイルをブラウザで開きます。ブラウザがそのファイルを開けない場合（sandbox化されたブラウザなど）は、端末に表示される `url:` を同じOSユーザーのブラウザへ貼ってください。必要な時だけ起動し、作業後は `Ctrl-C` で停止してください。保留中の同意リクエストはGUI右側で承認/拒否できます。マスク中は入力値の断片、選択値、派生氏名を表示しません。GUIでのプロフィール表示と保存は、raw値なしの監査ログに記録されます。
+GUIは `127.0.0.1` にだけbindし、起動ごとに5分間・1回限りのbootstrap URLを発行します。最初のアクセス後はtokenをURLから除去し、15分で失効するlocalhost session cookieと、起動時に開いたタブだけが持つ鍵へ切り替えます。操作できるのは起動時に開いたタブだけで、同じタブの再読み込みはできますが、URLを別のタブへ貼っても操作できません。session失効後に続ける場合はGUI processを再起動してください。`--open` はbootstrap URLを直接渡さず、本人だけが読める一時HTMLファイルをブラウザで開きます。ブラウザがそのファイルを開けない場合（sandbox化されたブラウザなど）は、端末に表示される `url:` を同じOSユーザーのブラウザへ貼ってください。必要な時だけ起動し、作業後は `Ctrl-C` で停止してください。保留中の同意リクエストはGUI右側で承認/拒否できます。マスク中は入力値の断片、選択値、派生氏名を表示しません。GUIでのプロフィール表示と保存は、raw値なしの監査ログに記録されます。
 
 ## AIエージェント向け安全手順
 

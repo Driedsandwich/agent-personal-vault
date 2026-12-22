@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from agent_personal_vault.audit import read_audit_events
-from agent_personal_vault.gui import GUI_SESSION_COOKIE, Handler, configure_gui_server
+from agent_personal_vault.gui import GUI_PAGE_KEY_HEADER, GUI_SESSION_COOKIE, Handler, configure_gui_server
 from agent_personal_vault.vault import blank_store, write_json_private
 
 
@@ -32,6 +32,7 @@ class GuiRequestHeadersTests(unittest.TestCase):
         handler.headers = Message()
         handler.headers["Host"] = host
         handler.headers["Cookie"] = f"{GUI_SESSION_COOKIE}={self.session}"
+        handler.headers[GUI_PAGE_KEY_HEADER] = self.server.gui_page_key
         for name, value in headers.items():
             handler.headers[name] = value
         responses = []

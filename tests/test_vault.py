@@ -54,6 +54,7 @@ from agent_personal_vault.consent import (
 from agent_personal_vault.crypto_store import cryptography_available, is_encrypted_payload
 from agent_personal_vault.gui import (
     GUI_BOOTSTRAP_TTL_SECONDS,
+    GUI_PAGE_KEY_HEADER,
     GUI_SESSION_COOKIE,
     GUI_SESSION_TTL_SECONDS,
     Handler,
@@ -1932,7 +1933,7 @@ class VaultTests(unittest.TestCase):
             try:
                 request = urllib.request.Request(
                     f"http://127.0.0.1:{server.server_address[1]}/api/profile",
-                    headers={"Cookie": f"{GUI_SESSION_COOKIE}={token}"},
+                    headers={"Cookie": f"{GUI_SESSION_COOKIE}={token}", GUI_PAGE_KEY_HEADER: server.gui_page_key},
                 )
                 with self.assertRaises(urllib.error.HTTPError) as raised:
                     urllib.request.urlopen(request, timeout=5)
@@ -1963,7 +1964,7 @@ class VaultTests(unittest.TestCase):
                     headers={
                         "Origin": f"http://127.0.0.1:{server.server_address[1]}",
                         "Content-Type": "application/json",
-                        "Cookie": f"{GUI_SESSION_COOKIE}={token}",
+                        "Cookie": f"{GUI_SESSION_COOKIE}={token}", GUI_PAGE_KEY_HEADER: server.gui_page_key,
                     },
                 )
                 with mock.patch("sys.stderr") as stderr:
@@ -2024,7 +2025,7 @@ class VaultTests(unittest.TestCase):
                     headers={
                         "Origin": f"http://127.0.0.1:{server.server_address[1]}",
                         "Content-Type": "application/json",
-                        "Cookie": f"{GUI_SESSION_COOKIE}={token}",
+                        "Cookie": f"{GUI_SESSION_COOKIE}={token}", GUI_PAGE_KEY_HEADER: server.gui_page_key,
                     },
                 )
                 with mock.patch("agent_personal_vault.gui.MAX_GUI_BODY_BYTES", 8), mock.patch("sys.stderr") as stderr:
@@ -2062,7 +2063,7 @@ class VaultTests(unittest.TestCase):
                     headers={
                         "Origin": f"http://127.0.0.1:{server.server_address[1]}",
                         "Content-Type": "application/json",
-                        "Cookie": f"{GUI_SESSION_COOKIE}={token}",
+                        "Cookie": f"{GUI_SESSION_COOKIE}={token}", GUI_PAGE_KEY_HEADER: server.gui_page_key,
                     },
                 )
                 with mock.patch("sys.stderr") as stderr:
@@ -2095,7 +2096,7 @@ class VaultTests(unittest.TestCase):
                     headers={
                         "Origin": f"http://127.0.0.1:{server.server_address[1]}",
                         "Content-Type": "application/json",
-                        "Cookie": f"{GUI_SESSION_COOKIE}={token}",
+                        "Cookie": f"{GUI_SESSION_COOKIE}={token}", GUI_PAGE_KEY_HEADER: server.gui_page_key,
                     },
                 )
                 with mock.patch("sys.stderr") as stderr:
@@ -2130,7 +2131,7 @@ class VaultTests(unittest.TestCase):
                     method="POST",
                     headers={
                         "Origin": f"http://127.0.0.1:{server.server_address[1]}",
-                        "Cookie": f"{GUI_SESSION_COOKIE}={token}",
+                        "Cookie": f"{GUI_SESSION_COOKIE}={token}", GUI_PAGE_KEY_HEADER: server.gui_page_key,
                     },
                 )
                 with mock.patch("sys.stderr") as stderr:
@@ -2165,7 +2166,7 @@ class VaultTests(unittest.TestCase):
                     method="POST",
                     headers={
                         "Origin": f"http://127.0.0.1:{server.server_address[1]}",
-                        "Cookie": f"{GUI_SESSION_COOKIE}={token}",
+                        "Cookie": f"{GUI_SESSION_COOKIE}={token}", GUI_PAGE_KEY_HEADER: server.gui_page_key,
                     },
                 )
                 with mock.patch("agent_personal_vault.audit.AuditOperation.delivered", side_effect=OSError("synthetic")), mock.patch(
@@ -2207,7 +2208,7 @@ class VaultTests(unittest.TestCase):
                     method="POST",
                     headers={
                         "Origin": f"http://127.0.0.1:{server.server_address[1]}",
-                        "Cookie": f"{GUI_SESSION_COOKIE}={token}",
+                        "Cookie": f"{GUI_SESSION_COOKIE}={token}", GUI_PAGE_KEY_HEADER: server.gui_page_key,
                     },
                 )
                 with urllib.request.urlopen(request, timeout=5) as response:
@@ -2222,7 +2223,7 @@ class VaultTests(unittest.TestCase):
                     headers={
                         "Origin": f"http://127.0.0.1:{server.server_address[1]}",
                         "Content-Type": "application/json",
-                        "Cookie": f"{GUI_SESSION_COOKIE}={token}",
+                        "Cookie": f"{GUI_SESSION_COOKIE}={token}", GUI_PAGE_KEY_HEADER: server.gui_page_key,
                     },
                 )
                 return urllib.request.urlopen(request, timeout=5)
@@ -2401,7 +2402,7 @@ class VaultTests(unittest.TestCase):
                         base + "/api/profile/view",
                         data=b"",
                         method="POST",
-                        headers={"Origin": base, "Cookie": cookie},
+                        headers={"Origin": base, "Cookie": cookie, GUI_PAGE_KEY_HEADER: server.gui_page_key},
                     )
                     with urllib.request.urlopen(profile_request, timeout=5) as response:
                         self.assertEqual(response.status, 200)
@@ -2410,7 +2411,7 @@ class VaultTests(unittest.TestCase):
                         base + "/api/profile/view",
                         data=b"",
                         method="POST",
-                        headers={"Origin": base, "Cookie": f"{cookie}; {cookie}"},
+                        headers={"Origin": base, "Cookie": f"{cookie}; {cookie}", GUI_PAGE_KEY_HEADER: server.gui_page_key},
                     )
                     with self.assertRaises(urllib.error.HTTPError) as duplicate_cookie:
                         urllib.request.urlopen(duplicate_cookie_request, timeout=5)
@@ -2426,7 +2427,7 @@ class VaultTests(unittest.TestCase):
                         f"{base}/api/profile/view?token={bootstrap_token}",
                         data=b"",
                         method="POST",
-                        headers={"Origin": base, "Cookie": cookie},
+                        headers={"Origin": base, "Cookie": cookie, GUI_PAGE_KEY_HEADER: server.gui_page_key},
                     )
                     with self.assertRaises(urllib.error.HTTPError) as rejected_query:
                         urllib.request.urlopen(query_only, timeout=5)
@@ -3183,7 +3184,7 @@ class VaultTests(unittest.TestCase):
             thread.start()
             try:
                 url = f"http://127.0.0.1:{server.server_address[1]}/api/consent/requests"
-                request = urllib.request.Request(url, headers={"Cookie": f"{GUI_SESSION_COOKIE}={token}"})
+                request = urllib.request.Request(url, headers={"Cookie": f"{GUI_SESSION_COOKIE}={token}", GUI_PAGE_KEY_HEADER: server.gui_page_key})
                 with mock.patch("sys.stderr") as stderr:
                     with self.assertRaises(urllib.error.HTTPError) as raised:
                         urllib.request.urlopen(request, timeout=5)

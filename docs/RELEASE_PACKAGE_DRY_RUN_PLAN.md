@@ -124,21 +124,23 @@ Prepared rollback actions:
 - remove or correct the PyPI Trusted Publisher entry only through a separate PyPI account-settings approval;
 - keep a short post-incident note without raw personal data, secrets, private paths, or private support details.
 
-## v0.1.22 Maintenance Patch Candidate Dry-Run
+## v0.1.23 Security Patch Candidate Dry-Run
 
-Status date: 2026-11-27.
+Status date: 2026-12-22.
 
-Tracking PR: the `v0.1.22` candidate pull request, refreshed after the hardening changes in #344, #345, and #346.
+Tracking PR: the `v0.1.23` candidate pull request. `v0.1.22` was prepared on 2026-11-27 but never tagged, released, or published, so this candidate carries its changes as well.
 
-This section records the package dry-run for the `v0.1.22` maintenance patch candidate based on main commit `a80ef263eadd8a8633a1feeb6ac4ea148f8a71ff` plus the release-workflow change in #345 and this dry-run evidence update. It does not merge the candidate or authorize a tag, GitHub release, package publish, announcement, repository setting change, or PyPI setting change. Those actions remain separate approval lanes.
+This section records the package dry-run for the `v0.1.23` security patch candidate based on main commit `32dff5c174064288dabc4304ef8074c8dc73475e` plus the GUI change and this dry-run evidence update. It does not merge the candidate or authorize a tag, GitHub release, package publish, announcement, repository setting change, or PyPI setting change. Those actions remain separate approval lanes.
 
 Candidate scope:
 
-- bump package version from `0.1.21` to `0.1.22`;
+- bump package version from `0.1.21` to `0.1.23`;
 - ship the GUI log redaction fix for Python 3.15 and the GUI error-response `TypeError` fix merged in #341;
 - ship the refreshed full-SHA GitHub Actions pins, including `pypa/gh-action-pypi-publish` v1.14.3 for `GHSA-5xjx-3w67-w9x9`, and the refreshed hash-pinned release build tools;
-- refresh README install examples so the package long description points to `agent-personal-vault==0.1.22`;
+- refresh README install examples so the package long description points to `agent-personal-vault==0.1.23`;
 - ship the local GUI launch, consent binding, sidecar migration, encryption status, and MCP `list_masked` hardening merged in #344, and the same-origin GUI bootstrap continuation merged in #346;
+- ship the consent request binding, GUI request checks and limits, vault marker, temporary-file, passphrase, and store-path hardening merged in #347;
+- ship the per-launch GUI page key and frame refusal;
 - run the publish workflow's artifact scan and manifest checks from the dispatch commit (#345).
 
 Local dry-run results:
@@ -148,10 +150,10 @@ Local dry-run results:
 - Final `python scripts/check_release.py`: passed with 250 tests (39 encryption tests skipped because `cryptography` is not installed in the release-build environment; PR CI runs them in the encrypted-artifact jobs); 27 Python source files compiled and the source privacy policy passed for the complete source inventory.
 - `python -m build --no-isolation`: completed for exactly one wheel and one sdist; `twine check` passed for both artifacts.
 - Strict artifact privacy policy passed for every regular entry in the complete wheel/sdist pair. The sdist contains only the package, `PKG-INFO`, egg-info metadata, tests, `README.md`, `LICENSE`, `pyproject.toml`, and `setup.cfg`.
-- Wheel metadata reports `agent-personal-vault` version `0.1.22`, contains the `0.1.22` README install examples, and requires exactly `cryptography>=50.0.0` for the encrypted extra.
+- Wheel metadata reports `agent-personal-vault` version `0.1.23`, contains the `0.1.23` README install examples, and requires exactly `cryptography>=50.0.0` for the encrypted extra.
 - README bytes and the wheel's embedded metadata description body match exactly at SHA-256 `4d74098e7fafcf6f5d1455fbe2016d997cdc2a43978fc9e7fe56964790766b2a`. The distinct complete wheel METADATA digest is `098f6414006c225d99b4c29362124fed97a6d6cde8c35812e805a414f76679c3`.
-- PyPI `0.1.22` absence check returned HTTP 404 during candidate preparation.
-- A fresh virtual environment installed the wheel with `cryptography==50.0.0`, reported version `0.1.22`, exposed `agent-personal-vault`, `apv-gui`, and `apv-mcp`, and passed `scripts/check_encrypted_artifact.py` (installed encrypted round trip, tamper rejection, and v1-to-v2 migration).
+- PyPI `0.1.23` absence check returned HTTP 404 during candidate preparation.
+- A fresh virtual environment installed the wheel with `cryptography==50.0.0`, reported version `0.1.23`, exposed `agent-personal-vault`, `apv-gui`, and `apv-mcp`, and passed `scripts/check_encrypted_artifact.py` (installed encrypted round trip, tamper rejection, and v1-to-v2 migration).
 - The candidate checkout had no tracked-file changes after the dry-run.
 - Project-URL metadata in the wheel:
   - `Homepage, https://github.com/Driedsandwich/agent-personal-vault`
@@ -163,16 +165,16 @@ Artifact records:
 
 | Artifact | Size | Entries | SHA-256 |
 | --- | ---: | ---: | --- |
-| `agent_personal_vault-0.1.22-py3-none-any.whl` | 70,599 bytes | 21 | `9c0bc0805887a5ac3a6646d5f86db125dcb45ac7c5fb9229082e3ffc014f619b` |
-| `agent_personal_vault-0.1.22.tar.gz` | 117,729 bytes | 35 | `27895b5cad48472a87722834dd63a06a2509cf9b4b2aa3cdeeb9e54a0db06efb` |
+| `agent_personal_vault-0.1.23-py3-none-any.whl` | 70,599 bytes | 21 | `9c0bc0805887a5ac3a6646d5f86db125dcb45ac7c5fb9229082e3ffc014f619b` |
+| `agent_personal_vault-0.1.23.tar.gz` | 117,729 bytes | 35 | `27895b5cad48472a87722834dd63a06a2509cf9b4b2aa3cdeeb9e54a0db06efb` |
 
 These hashes identify this dry-run's files only. They do not authorize upload and are not a cross-environment reproducible-build claim. A later publish approval must bind freshly rebuilt artifacts to the approved tag and commit through the canonical release manifest workflow.
 
 Stop conditions before any later merge or publish lane:
 
-- PyPI `0.1.22` exists before the separately approved package publish;
+- PyPI `0.1.23` exists before the separately approved package publish;
 - any artifact includes local vault data, consent state, audit state, credentials, private paths, incomplete inventory, nonregular entries, or undecodable text;
-- package or installed metadata does not report version `0.1.22`, does not require exactly `cryptography>=50.0.0` for the encrypted extra, or the installed exact-floor check does not use `cryptography==50.0.0`;
+- package or installed metadata does not report version `0.1.23`, does not require exactly `cryptography>=50.0.0` for the encrypted extra, or the installed exact-floor check does not use `cryptography==50.0.0`;
 - README bytes and the wheel/sdist embedded description bodies differ, or a METADATA-file digest is labelled as a README/description-body digest;
 - source privacy scan, artifact privacy scan, installed-artifact encryption test, local release-check, PR CI, CodeQL, Dependabot, or secret scanning fails;
 - the requested action also includes merge, tag creation, release creation, package publish, announcement, repository setting change, or PyPI setting change without separate explicit approval.
