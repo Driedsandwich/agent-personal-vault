@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,17 @@ VALIDATION_ERROR_MESSAGES = (
     "MCP request_consent supports one-key get requests only; bulk env requests are not part of the public-alpha agent path",
     "purpose is required",
 )
+# An oversized frame is never parsed. Its id is read only where it is certainly the top-level one:
+# right after the opening brace or right before the closing brace, with nothing but plain strings between.
+_ID = rb'"id"\s*:\s*(-?(?:0|[1-9]\d{0,17})|"[ !#-\[\]-~]{0,128}")'
+_PLAIN = rb'"[^"\\]*"\s*:\s*"[^"\\]*"'
+_ID_FIRST = re.compile(rb'\s*\{\s*(?:' + _PLAIN + rb'\s*,\s*)*' + _ID + rb'\s*[,}]')
+_ID_LAST = re.compile(rb',\s*' + _ID + rb'(?:\s*,\s*' + _PLAIN + rb')*\s*\}\s*$')
+
+
+def oversized_request_id(head: bytes, tail: bytes) -> Any:
+    found = _ID_LAST.search(tail[-1024:]) or _ID_FIRST.match(head[:1024])
+    return json.loads(found.group(1)) if found else None
 
 
 def text_json(payload: dict[str, Any]) -> dict[str, Any]:
@@ -222,9 +234,11 @@ class MCPServer:
             if not raw_line:
                 break
             if len(raw_line) > MAX_MCP_MESSAGE_BYTES:
+                head = tail = raw_line
                 while raw_line and not raw_line.endswith(b"\n"):
                     raw_line = sys.stdin.buffer.readline(MAX_MCP_MESSAGE_BYTES + 1)
-                print(json.dumps(self.error(None, -32600, "Message too large")), flush=True)
+                    tail = tail[-1024:] + raw_line
+                print(json.dumps(self.error(oversized_request_id(head, tail), -32600, "Message too large")), flush=True)
                 continue
             raw_line = raw_line.strip()
             if not raw_line:

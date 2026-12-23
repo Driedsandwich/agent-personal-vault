@@ -4445,6 +4445,27 @@ class VaultTests(unittest.TestCase):
             self.assertNotIn(str(path), combined)
             self.assertNotIn("Traceback", combined)
 
+    def test_mcp_oversized_frame_error_keeps_the_top_level_request_id(self) -> None:
+        pad = "a" * (600 * 1024)
+        cases = [
+            ('{"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"task": "%s"}}', 7),
+            ('{"method":"tools/call","params":{"id":99,"task":"%s"},"jsonrpc":"2.0","id":0}', 0),
+            ('{"method":"tools/call","params":{"task":"%s"},"id":"req-7","jsonrpc":"2.0"}', "req-7"),
+            ('{"jsonrpc":"2.0","method":"x","params":{"id":99,"task":"%s","id":98}}', None),
+            ('{"jsonrpc":"2.0","method":"x","params":"%s\\",\\"id\\":98"}', None),
+            ('[{"jsonrpc":"2.0","id":7,"method":"x","params":"%s"}]', None),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(
+                [sys.executable, "-m", "agent_personal_vault.mcp_server", "--store", str(Path(tmp) / "vault.json")],
+                input="".join(line % pad + "\n" for line, _ in cases),
+                text=True,
+                capture_output=True,
+            )
+        responses = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual([response["id"] for response in responses], [expected for _, expected in cases])
+        self.assertEqual({response["error"]["message"] for response in responses}, {"Message too large"})
+
     def test_mcp_rejects_excessive_json_depth_and_remains_available(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "vault.json"
