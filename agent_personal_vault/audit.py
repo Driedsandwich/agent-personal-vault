@@ -394,6 +394,9 @@ def write_audit_event(
             if private_file_exists(path)
             else b""
         )
+        if existing and not existing.endswith(b"\n"):
+            # An interrupted last line must not swallow the event appended after it.
+            existing += b"\n"
         line = (json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
         if len(existing) + len(line) > MAX_AUDIT_BYTES:
             raise ResourceLimitError("private log has reached the supported size limit")
@@ -437,12 +440,12 @@ def prune_audit_events(
             max_bytes=MAX_AUDIT_BYTES,
         ).splitlines(keepends=True):
             candidate = raw_line.strip()
+            payload = _parse_audit_line(candidate)
             try:
-                payload = json.loads(candidate.decode("utf-8"))
-                timestamp = datetime.fromisoformat(str(payload["timestamp"])) if isinstance(payload, dict) else None
+                timestamp = datetime.fromisoformat(str(payload["timestamp"])) if payload is not None else None
                 if timestamp is None or timestamp.tzinfo is None:
                     raise ValueError
-            except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError):
+            except (KeyError, ValueError):
                 retained.append(raw_line)
                 malformed_retained += 1
                 continue
@@ -466,6 +469,21 @@ def prune_audit_events(
     return {"removed": removed, "retained": len(retained), "malformed_retained": malformed_retained}
 
 
+def _parse_audit_line(raw_line: bytes) -> dict[str, Any] | None:
+    """Return one audit event, or None when the line cannot be shown safely.
+
+    ValueError covers invalid UTF-8, invalid JSON, numbers beyond the interpreter's digit limit,
+    unpaired surrogates, and structures beyond the resource limits.
+    """
+
+    try:
+        payload = json.loads(raw_line.decode("utf-8"))
+        validate_json_resources(payload)
+    except (ValueError, RecursionError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
 def _read_audit_records(vault_path: Path, *, passphrase: str | None = None) -> tuple[list[dict[str, Any]], int]:
     path = audit_path(vault_path)
     if not private_file_exists(path):
@@ -482,12 +500,8 @@ def _read_audit_records(vault_path: Path, *, passphrase: str | None = None) -> t
         raw_line = raw_line.strip()
         if not raw_line:
             continue
-        try:
-            payload = json.loads(raw_line.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            malformed_records += 1
-            continue
-        if not isinstance(payload, dict):
+        payload = _parse_audit_line(raw_line)
+        if payload is None:
             malformed_records += 1
             continue
         if "purpose" in payload:
@@ -522,8 +536,8 @@ def audit_summary(vault_path: Path, *, passphrase: str | None = None) -> dict[st
     for event in events:
         operation_id = event.get("operation_id")
         operation_state = event.get("operation_state")
-        if isinstance(operation_id, str) and operation_state in OPERATION_STATES:
-            operation_states[operation_id] = str(operation_state)
+        if isinstance(operation_id, str) and isinstance(operation_state, str) and operation_state in OPERATION_STATES:
+            operation_states[operation_id] = operation_state
             if operation_state not in {"delivered", "rejected", "outcome_unknown"}:
                 continue
         action = str(event.get("action") or "")
@@ -589,7 +603,7 @@ def prepare_audit_sidecar_migration(
                 continue
             try:
                 event = json.loads(raw_line.decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            except (ValueError, RecursionError) as exc:
                 raise ValueError("audit state is invalid") from exc
             if not isinstance(event, dict):
                 raise ValueError("audit state is invalid")

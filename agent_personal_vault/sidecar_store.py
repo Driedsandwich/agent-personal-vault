@@ -94,7 +94,8 @@ def read_sidecar_bytes(
     raw = read_private_bytes(path, max_bytes=max(max_bytes, encrypted_limit))
     try:
         envelope = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except (ValueError, RecursionError):
+        # Not one JSON document, so not an envelope. Callers parse the bytes under their own rules.
         if len(raw) > max_bytes:
             raise ResourceLimitError("sidecar exceeds the supported size limit")
         return raw

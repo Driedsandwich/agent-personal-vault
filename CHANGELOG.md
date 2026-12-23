@@ -12,6 +12,12 @@ This changelog records released and unreleased project changes. It does not auth
 
 ## Unreleased
 
+### Fixed
+
+- An audit event written after an interrupted last line starts on its own line, so it is no longer skipped together with the broken one.
+- `audit tail`, `audit summary`, `privacy prune`, and normal operations skip or keep an audit line they cannot parse or print, instead of stopping, and count it as malformed.
+- The MCP server answers an oversized request with the request's own top-level `id` when that `id` can be read with certainty, so the client no longer waits for a timeout.
+
 ## 0.1.23 - 2026-12-22
 
 Version 0.1.22 was prepared but never tagged or published; its changes are first released in 0.1.23.
