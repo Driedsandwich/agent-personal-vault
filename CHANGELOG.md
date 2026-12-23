@@ -17,6 +17,7 @@ This changelog records released and unreleased project changes. It does not auth
 - An audit event written after an interrupted last line starts on its own line, so it is no longer skipped together with the broken one.
 - `audit tail`, `audit summary`, `privacy prune`, and normal operations skip or keep an audit line they cannot parse or print, instead of stopping, and count it as malformed.
 - The MCP server answers an oversized request with the request's own top-level `id` when that `id` can be read with certainty, so the client no longer waits for a timeout.
+- Consent state holds the documented 2,000 records. The JSON structure limit is now 40,000 nodes; the byte and depth limits are unchanged.
 
 ## 0.1.23 - 2026-12-22
 
