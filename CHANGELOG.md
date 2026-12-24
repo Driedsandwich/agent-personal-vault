@@ -4,13 +4,15 @@
 
 status: active
 classification: SAFE_CANDIDATE
-last_updated: 2026-10-26
+last_updated: 2026-12-24
 
 All notable changes to Agent Personal Vault are documented here.
 
 This changelog records released and unreleased project changes. It does not authorize a GitHub release, tag creation, package publish, announcement, repository setting change, branch deletion, Trusted Publishing run, PyPI token change/deletion, Claude Desktop GUI operation, or API-billed validation.
 
 ## Unreleased
+
+## 0.1.24 - 2026-12-24
 
 ### Fixed
 

@@ -4,7 +4,7 @@
 
 status: draft
 classification: SAFE_CANDIDATE
-last_updated: 2026-08-15
+last_updated: 2026-12-24
 
 ## Purpose
 
@@ -40,7 +40,7 @@ Use the GitHub README as the primary link:
 https://github.com/Driedsandwich/agent-personal-vault
 ```
 
-Use the GitHub README as the primary announcement link. PyPI latest is `0.1.21`, the `v0.1.21` GitHub prerelease is published, and Trusted Publishing OIDC publish has succeeded for `v0.1.5` through `v0.1.21`. The PyPI long description matches the current README, but generic announcement text should still avoid quoting a pinned `pip install agent-personal-vault==...` command. If a channel requires install instructions, link to the current README instead of copying a version-pinned command into the post.
+Use the GitHub README as the primary announcement link. PyPI latest is `0.1.23`, the `v0.1.23` GitHub prerelease is published, and Trusted Publishing OIDC publish has succeeded for `v0.1.5` through `v0.1.23` (`v0.1.22` was never released). The PyPI long description matches the current README, but generic announcement text should still avoid quoting a pinned `pip install agent-personal-vault==...` command. If a channel requires install instructions, link to the current README instead of copying a version-pinned command into the post.
 
 ## English Short Draft
 
@@ -242,7 +242,7 @@ https://github.com/Driedsandwich/agent-personal-vault
 Link handling:
 
 - Primary link: GitHub README.
-- Optional secondary link after the main text: GitHub release `v0.1.21` if the post is explicitly about the current alpha release.
+- Optional secondary link after the main text: GitHub release `v0.1.23` if the post is explicitly about the current alpha release.
 - Avoid PyPI-first routing unless the post is specifically about installation and the PyPI page has been rechecked immediately before publishing.
 
 24-hour monitoring:
