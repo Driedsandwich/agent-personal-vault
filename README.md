@@ -34,32 +34,34 @@ python3 -m venv .venv
 python3 -m pip install agent-personal-vault==0.1.24
 export APV_STORE="$(mktemp -d)/vault.json"
 
-agent-personal-vault --store "$APV_STORE" init
-printf 'Example\n' | agent-personal-vault --store "$APV_STORE" set FAMILY_NAME --stdin --purpose profile_setup
-printf 'Taro\n' | agent-personal-vault --store "$APV_STORE" set GIVEN_NAME --stdin --purpose profile_setup
-printf 'taro@example.test\n' | agent-personal-vault --store "$APV_STORE" set EMAIL --stdin --purpose profile_setup
+agent-personal-vault --store "${APV_STORE:?}" init
+printf 'Example\n' | agent-personal-vault --store "${APV_STORE:?}" set FAMILY_NAME --stdin --purpose profile_setup
+printf 'Taro\n' | agent-personal-vault --store "${APV_STORE:?}" set GIVEN_NAME --stdin --purpose profile_setup
+printf 'taro@example.test\n' | agent-personal-vault --store "${APV_STORE:?}" set EMAIL --stdin --purpose profile_setup
 
-agent-personal-vault --store "$APV_STORE" context --task "応募フォームの氏名とメール連絡先を下書きする"
+agent-personal-vault --store "${APV_STORE:?}" context --task "応募フォームの氏名とメール連絡先を下書きする"
 ```
+
+`${APV_STORE:?}` は、変数が空のときにコマンドを実行せず止めるシェルの書き方です。別のターミナルで続けるときは、先に `APV_STORE` へ同じパスを設定してください。
 
 MCPクライアントには、stdio serverとして次のコマンドを設定します。このコマンドはserverとして待機するため、通常のシェルで順番に実行するコマンドではありません。
 
 ```sh
-apv-mcp --store "$APV_STORE"
+apv-mcp --store "${APV_STORE:?}"
 ```
 
 MCPクライアントでは、まず `apv.context` を呼び、raw値なしの候補keyを確認します。raw値が必要になったら `apv.request_consent` で `FULL_NAME` など1 keyだけを要求します。その後、GUIを起動して人間が承認します。
 
 ```sh
-apv-gui --store "$APV_STORE" --open
+apv-gui --store "${APV_STORE:?}" --open
 ```
 
 承認後、GUIに一度だけ表示されるconsent idを使い、CLIでその1 keyだけを取得します。`consent list` はtokenを `c_[redacted]` として表示するため、consent idは復元できません。失った場合は新しいrequestを作成して、もう一度承認してください。
 
 ```sh
-agent-personal-vault --store "$APV_STORE" get FULL_NAME --purpose local_draft --consent-id "<displayed-consent-id>"
-agent-personal-vault --store "$APV_STORE" audit summary
-agent-personal-vault --store "$APV_STORE" audit tail --limit 10
+agent-personal-vault --store "${APV_STORE:?}" get FULL_NAME --purpose local_draft --consent-id "<displayed-consent-id>"
+agent-personal-vault --store "${APV_STORE:?}" audit summary
+agent-personal-vault --store "${APV_STORE:?}" audit tail --limit 10
 ```
 
 ここまでの安全な既定は、`context` / `apv.context` がraw値を返さず、`apv.request_consent` もraw値を返さず、raw取得は人間が承認した1 keyに限ることです。外部送信、フォーム送信、応募、メール送信はこのツールでは実行せず、人間確認で止めてください。
@@ -159,15 +161,17 @@ agent-personal-vault --store /path/to/vault.json check
 保存した値を消す場合は、通常は `unset <KEY>` で1 keyずつ空にします。古いconsent metadataとaudit eventは自動削除されません。GUIとMCP serverを停止してから、明示的な保持期間を指定して整理できます。既定はconsent 30日、audit 90日です。この処理は旧版が保存したfree-form purposeも固定projectionへ書き換えます。破損したaudit行は証拠を勝手に捨てないため保持します。
 
 ```sh
-agent-personal-vault --store "$APV_STORE" privacy prune --consent-retention-days 30 --audit-retention-days 90
+agent-personal-vault --store "${APV_STORE:?}" privacy prune --consent-retention-days 30 --audit-retention-days 90
 ```
 
 誤って実データを入れた検証用vaultを丸ごと捨てる場合は、まず `check` で対象を確認し、GUIとMCP serverを停止してから次を使います。このコマンドは、指定vaultと同じ保存先にある `vault.json`、`consents.json`、`audit.jsonl` の3データファイルだけを削除し、親ディレクトリや無関係なファイルは削除しません。空のlock fileは残る場合があります。バックアップ、同期先、snapshot、手動コピーは別途管理対象です。
 
 KDF migrationが未完了の場合、`privacy dispose`は全fileを変更せず拒否します。先に`encryption status-kdf`で状態を確認し、`encryption resume-kdf`または`encryption rollback-kdf`を完了してください。disposeはmigrationを自動で再開・rollbackしたり、復旧用artifactを一括削除したりしません。
 
+次は**検証用の保管庫だけを消す命令**です。`APV_STORE` は設定したターミナルの中だけで有効です。別のターミナルでは空になるため、`${APV_STORE:?}` の形で、空ならコマンドを実行する前に止めます。`:?` を外さないでください。
+
 ```sh
-agent-personal-vault --store "$APV_STORE" privacy dispose --confirm "delete local vault state"
+agent-personal-vault --store "${APV_STORE:?}" privacy dispose --confirm "delete local vault state"
 ```
 
 削除対象が分からないまま `rm -rf` や親ディレクトリ削除を使わないでください。
