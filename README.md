@@ -31,7 +31,7 @@
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python3 -m pip install agent-personal-vault==0.1.24
+python3 -m pip install agent-personal-vault==0.1.25
 export APV_STORE="$(mktemp -d)/vault.json"
 
 agent-personal-vault --store "${APV_STORE:?}" init
@@ -109,7 +109,7 @@ Codex、Claude Desktop、Claude Codeなどの設定例は [docs/MCP_CLIENT_SETUP
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python3 -m pip install agent-personal-vault==0.1.24
+python3 -m pip install agent-personal-vault==0.1.25
 ```
 
 開発版:
@@ -124,7 +124,7 @@ python3 -m pip install -e .
 
 ```sh
 . .venv/bin/activate
-python3 -m pip install 'cryptography>=50.0.0' 'agent-personal-vault[encrypted]==0.1.24'
+python3 -m pip install 'cryptography>=50.0.0' 'agent-personal-vault[encrypted]==0.1.25'
 ```
 
 開発版で保存時暗号化を試す場合は、次を使います。
