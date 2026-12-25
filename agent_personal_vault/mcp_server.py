@@ -16,7 +16,7 @@ from typing import Any
 from . import __version__
 from .consent import create_consent_request
 from .resource_limits import MAX_MCP_MESSAGE_BYTES, validate_json_resources
-from .vault import agent_context, check_summary, get_schema, load_store, local_user_path, read_store, schema_context, store_path, validate_key
+from .vault import agent_context, check_summary, get_schema, load_store, read_store, resolve_store_path, schema_context, validate_key
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_NAME = "agent-personal-vault"
@@ -264,7 +264,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--store", help="Override vault path.")
     parser.add_argument("--schema", default="job_hunting_profile")
     args = parser.parse_args(argv)
-    MCPServer(local_user_path(args.store) if args.store else store_path(), args.schema).serve()
+    try:
+        path = resolve_store_path(args.store)
+    except ValueError as exc:
+        parser.error(str(exc))
+    MCPServer(path, args.schema).serve()
 
 
 if __name__ == "__main__":

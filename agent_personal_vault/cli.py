@@ -53,13 +53,12 @@ from .vault import (
     derived_fields,
     export_env_lines,
     get_schema,
-    local_user_path,
     load_store,
     masked,
     normalize_value,
     read_store,
+    resolve_store_path,
     schema_context,
-    store_path,
     store_path_warnings,
     validate_key,
     write_store,
@@ -72,7 +71,7 @@ SIDECAR_PROTECTION_HINT = (
 
 
 def resolve_path(args: argparse.Namespace) -> Path:
-    return local_user_path(args.store) if args.store else store_path()
+    return resolve_store_path(args.store)
 
 
 def read_passphrase(prompt: str = "Vault passphrase: ") -> str:
@@ -513,7 +512,12 @@ def command_consent(args: argparse.Namespace) -> None:
 
 def command_privacy(args: argparse.Namespace) -> None:
     path = resolve_path(args)
+
+    def show_target() -> None:
+        print(f"target: {path}", file=sys.stderr, flush=True)
+
     if args.privacy_command == "prune":
+        show_target()
         result = prune_private_metadata(
             path,
             consent_retention_days=args.consent_retention_days,
@@ -521,7 +525,7 @@ def command_privacy(args: argparse.Namespace) -> None:
         )
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
         return
-    result = dispose_private_state(path, confirmation=args.confirm)
+    result = dispose_private_state(path, confirmation=args.confirm, before_remove=show_target)
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
 
 

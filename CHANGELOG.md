@@ -12,6 +12,11 @@ This changelog records released and unreleased project changes. It does not auth
 
 ## Unreleased
 
+### Fixed
+
+- `agent-personal-vault`, `apv-gui`, and `apv-mcp` refuse an empty or whitespace-only `--store` instead of falling back to the default vault. A set but blank `AGENT_PERSONAL_VAULT_HOME` is refused in the same way. Leaving `--store` out still selects the default vault.
+- `privacy prune` and `privacy dispose` print the vault path they act on (`target: ...`, on stderr) before removing anything.
+
 ## 0.1.24 - 2026-12-24
 
 ### Fixed
