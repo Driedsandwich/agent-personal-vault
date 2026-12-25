@@ -12,6 +12,11 @@ This changelog records released and unreleased project changes. It does not auth
 
 ## Unreleased
 
+### Fixed
+
+- `make pii` runs the release privacy scan. It passed an argument the scanner refuses, so it stopped with a usage error and scanned nothing.
+- README: the KDF state is shown by `encryption status`, Python 3.11 or later is required, the MCP example takes an absolute vault path, and the passphrase is read without being echoed or kept in shell history.
+
 ## 0.1.25 - 2026-12-25
 
 ### Fixed
