@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -17,6 +18,15 @@ from scripts import check_release, pii_scan, release_artifact_manifest, release_
 
 
 class ReleaseCheckTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("make"), "make is not installed")
+    def test_make_pii_runs_the_scan(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        result = subprocess.run(
+            ["make", "pii"], cwd=root, capture_output=True, text=True, timeout=120, check=False
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Release privacy policy passed", result.stdout)
+
     def test_historical_rc_packet_date_binds_distribution_state(self) -> None:
         root = Path(__file__).resolve().parent.parent
         packet = (root / "docs" / "RC_APPROVAL_PACKET.md").read_text(encoding="utf-8")

@@ -4,7 +4,7 @@ test:
 	python3 -m unittest discover -s tests
 
 pii:
-	python3 scripts/pii_scan.py .
+	python3 scripts/pii_scan.py
 
 release-check:
 	python3 scripts/check_release.py

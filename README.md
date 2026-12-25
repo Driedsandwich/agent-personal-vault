@@ -26,7 +26,7 @@
 
 ## 5分で試す
 
-まずはdummy値かローカルで扱ってよい値だけで試してください。`get` の結果はraw値なので、ログ、Issue、外部AIへ貼らないでください。
+Python 3.11以上が必要です。まずはdummy値かローカルで扱ってよい値だけで試してください。`get` の結果はraw値なので、ログ、Issue、外部AIへ貼らないでください。
 
 ```sh
 python3 -m venv .venv
@@ -47,10 +47,12 @@ agent-personal-vault --store "${APV_STORE:?}" context --task "応募フォーム
 MCPクライアントには、stdio serverとして次のコマンドを設定します。このコマンドはserverとして待機するため、通常のシェルで順番に実行するコマンドではありません。
 
 ```sh
-apv-mcp --store "${APV_STORE:?}"
+apv-mcp --store /absolute/path/to/vault.json
 ```
 
-MCPクライアントでは、まず `apv.context` を呼び、raw値なしの候補keyを確認します。raw値が必要になったら `apv.request_consent` で `FULL_NAME` など1 keyだけを要求します。その後、GUIを起動して人間が承認します。
+`/absolute/path/to/vault.json` は、上で作った保管庫の絶対パス（`echo "$APV_STORE"` で表示）に置き換えます。
+
+MCPクライアントでは、まず `apv.context` を呼び、raw値なしの候補keyを確認します。raw値が必要になったら `apv.request_consent` で `FULL_NAME` など1 keyだけを、purposeを `local_draft` にして要求します（後の `get` の `--purpose` と一致しないと拒否されます）。その後、GUIを起動して人間が承認します。
 
 ```sh
 apv-gui --store "${APV_STORE:?}" --open
@@ -166,7 +168,7 @@ agent-personal-vault --store "${APV_STORE:?}" privacy prune --consent-retention-
 
 誤って実データを入れた検証用vaultを丸ごと捨てる場合は、まず `check` で対象を確認し、GUIとMCP serverを停止してから次を使います。このコマンドは、指定vaultと同じ保存先にある `vault.json`、`consents.json`、`audit.jsonl` の3データファイルだけを削除し、親ディレクトリや無関係なファイルは削除しません。空のlock fileは残る場合があります。バックアップ、同期先、snapshot、手動コピーは別途管理対象です。
 
-KDF migrationが未完了の場合、`privacy dispose`は全fileを変更せず拒否します。先に`encryption status-kdf`で状態を確認し、`encryption resume-kdf`または`encryption rollback-kdf`を完了してください。disposeはmigrationを自動で再開・rollbackしたり、復旧用artifactを一括削除したりしません。
+KDF migrationが未完了の場合、`privacy dispose`は全fileを変更せず拒否します。先に`encryption status`で状態を確認し、`encryption resume-kdf`または`encryption rollback-kdf`を完了してください。disposeはmigrationを自動で再開・rollbackしたり、復旧用artifactを一括削除したりしません。
 
 次は**検証用の保管庫だけを消す命令**です。`APV_STORE` は設定したターミナルの中だけで有効です。別のターミナルでは空になるため、`${APV_STORE:?}` の形で、空ならコマンドを実行する前に止めます。`:?` を外さないでください。
 
@@ -341,7 +343,12 @@ agent-personal-vault encryption decrypt --purpose encryption_migration --i-under
 暗号化されたvaultを通常CLIで読む場合は、環境変数でpassphraseを渡します。値はログや公開Issueへ出さないでください。
 
 ```sh
-export AGENT_PERSONAL_VAULT_PASSPHRASE="..."
+IFS= read -rs AGENT_PERSONAL_VAULT_PASSPHRASE && export AGENT_PERSONAL_VAULT_PASSPHRASE
+```
+
+上の行を実行してからpassphraseを入力し、Enterを押します。入力は画面に表示されず、コマンド履歴にも残りません。続けて確認します。
+
+```sh
 agent-personal-vault check
 ```
 
