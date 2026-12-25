@@ -21,11 +21,11 @@ python3 -m venv .venv
 python3 -m pip install -e .
 export APV_STORE="$(mktemp -d)/vault.json"
 
-agent-personal-vault --store "$APV_STORE" init
-printf 'Example\n' | agent-personal-vault --store "$APV_STORE" set FAMILY_NAME --stdin --purpose "dummy local mcp setup"
-printf 'Taro\n' | agent-personal-vault --store "$APV_STORE" set GIVEN_NAME --stdin --purpose "dummy local mcp setup"
-printf 'taro@example.test\n' | agent-personal-vault --store "$APV_STORE" set EMAIL --stdin --purpose "dummy local mcp setup"
-agent-personal-vault --store "$APV_STORE" context --task "応募フォームの氏名とメール連絡先を下書きする"
+agent-personal-vault --store "${APV_STORE:?}" init
+printf 'Example\n' | agent-personal-vault --store "${APV_STORE:?}" set FAMILY_NAME --stdin --purpose "dummy local mcp setup"
+printf 'Taro\n' | agent-personal-vault --store "${APV_STORE:?}" set GIVEN_NAME --stdin --purpose "dummy local mcp setup"
+printf 'taro@example.test\n' | agent-personal-vault --store "${APV_STORE:?}" set EMAIL --stdin --purpose "dummy local mcp setup"
+agent-personal-vault --store "${APV_STORE:?}" context --task "応募フォームの氏名とメール連絡先を下書きする"
 ```
 
 MCPクライアント設定では、`$APV_STORE` ではなく実際の絶対パスを使うのが確実です。editable installのconsole scriptが見つからない場合や、MCPクライアントがshellの仮想環境を引き継がない場合は、`apv-mcp` ではなく `/absolute/path/to/venv/bin/apv-mcp` のように絶対パスを指定してください。
