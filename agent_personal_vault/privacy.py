@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -40,8 +41,16 @@ def cleanup_vault_write_temps(vault_path: Path, *, stale_only: bool) -> None:
     remove_private_write_temps(vault_path.parent, targets, stale_only=stale_only)
 
 
-def dispose_private_state(vault_path: Path, *, confirmation: str) -> dict[str, bool]:
-    """Remove the known vault data files while preserving the parent and unrelated files."""
+def dispose_private_state(
+    vault_path: Path,
+    *,
+    confirmation: str,
+    before_remove: Callable[[], None] | None = None,
+) -> dict[str, bool]:
+    """Remove the known vault data files while preserving the parent and unrelated files.
+
+    before_remove runs once every check has passed, just before the first file is removed.
+    """
 
     if confirmation != DISPOSE_CONFIRMATION:
         raise ValueError("private state disposal requires the exact confirmation phrase")
@@ -63,6 +72,8 @@ def dispose_private_state(vault_path: Path, *, confirmation: str) -> dict[str, b
                 stack.enter_context(exclusive_private_lock(lock_path))
             for data_path in data_paths:
                 private_file_stat(data_path)
+            if before_remove is not None:
+                before_remove()
             cleanup_vault_write_temps(vault_path, stale_only=False)
             return {
                 "vault_removed": remove_private_file(vault_path),

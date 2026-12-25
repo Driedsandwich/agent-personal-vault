@@ -33,10 +33,9 @@ from .vault import (
     derived_fields,
     get_schema,
     load_store,
-    local_user_path,
     normalize_value,
     read_store,
-    store_path,
+    resolve_store_path,
     store_path_warnings,
     store_revision,
     write_store,
@@ -876,7 +875,11 @@ def main() -> None:
     parser.add_argument("--store", help="Override vault path.")
     parser.add_argument("--schema", default="job_hunting_profile")
     args = parser.parse_args()
-    run_server(args.port, args.open, local_user_path(args.store) if args.store else store_path(), args.schema)
+    try:
+        path = resolve_store_path(args.store)
+    except ValueError as exc:
+        parser.error(str(exc))
+    run_server(args.port, args.open, path, args.schema)
 
 
 if __name__ == "__main__":

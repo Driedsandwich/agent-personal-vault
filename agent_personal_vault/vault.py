@@ -225,13 +225,16 @@ def now_iso() -> str:
 def local_user_path(value: str | Path) -> Path:
     """Normalize a path explicitly supplied by the local operator."""
 
+    if not str(value).strip():
+        raise ValueError("vault path must not be empty")
     # lgtm[py/path-injection]
     return lexical_absolute_path(Path(value))
 
 
 def default_data_dir() -> Path:
     override = os.environ.get("AGENT_PERSONAL_VAULT_HOME")
-    if override:
+    if override is not None:
+        # Set but blank is a mistake (an unset shell variable), not a request for the default.
         # lgtm[py/path-injection]
         return local_user_path(override)
     xdg = os.environ.get("XDG_DATA_HOME")
@@ -243,6 +246,12 @@ def default_data_dir() -> Path:
 
 def store_path(data_dir: Path | None = None) -> Path:
     return (data_dir or default_data_dir()) / "vault.json"
+
+
+def resolve_store_path(value: str | None) -> Path:
+    """Path for a --store option. Only a missing option selects the default; a blank one is refused."""
+
+    return store_path() if value is None else local_user_path(value)
 
 
 def likely_synced_path_labels(path: Path) -> list[str]:
