@@ -158,6 +158,8 @@ agent-personal-vault --store /path/to/vault.json check
 
 新規作成する保存ディレクトリは `0700`、保存ファイルは `0600` に設定されます。POSIX環境で既存のcustom親ディレクトリを指定した場合、現在のOSユーザー所有でgroup/otherからアクセスできない場所だけを受け入れます。権限は自動変更せず、安全でない場合は保存を拒否します。保存状態ファイルと一時ファイルは、検証済みの親ディレクトリに対するfd起点で開き、symbolic linkと複数hard linkを追従しません。共有・同期・公開される場所を保存先にしないでください。既定の平文JSONは、バックアップ、クラウド同期、Time Machineや仮想環境スナップショット、手動コピーに含まれると、元ファイルの権限境界の外へ複製されます。実データを保存する場合は、その保存先がバックアップ・同期対象かを確認し、必要ならoptional encryptionを有効にしてください。
 
+consentとauditのファイル名は保存ディレクトリ内で共通です。同じディレクトリで複数のvaultパスを使うと、それらのファイルを共有します。保管庫ごとに保存ディレクトリを分けてください。既存のsidecarが暗号化済みの場合、平文vaultを指定した通常操作でそのsidecarを更新しようとすると拒否されます。
+
 可用性を守るため、保存JSONは12 MiB、各vault fieldは64 KiB、consent purposeは4 KiB、consent request/grantは合計2,000件、audit logは8 MiBまでに制限します。GUI request bodyは1 MiB、MCP messageは256 KiBまでです。JSON構造にも深さ32・40,000 nodeの上限があります。上限到達時は処理をfail-closedで拒否します。private stateが上限を超えて起動できない場合は、GUI/MCPを停止し、対象ファイルをowner-onlyの場所へbackupしてから、内容をIssueや外部AIへ貼らずに新しいdummy vaultで復旧手順を確認してください。これらはアプリケーションのメモリ・ディスク使用量を抑える安全策であり、OS quotaや複数ユーザー間の隔離ではありません。
 
 保存した値を消す場合は、通常は `unset <KEY>` で1 keyずつ空にします。古いconsent metadataとaudit eventは自動削除されません。GUIとMCP serverを停止してから、明示的な保持期間を指定して整理できます。既定はconsent 30日、audit 90日です。この処理は旧版が保存したfree-form purposeも固定projectionへ書き換えます。破損したaudit行は証拠を勝手に捨てないため保持します。
@@ -293,7 +295,7 @@ agent-personal-vault consent requests
 agent-personal-vault consent list
 ```
 
-`get` と `env` はraw値を出し、stderrに警告を表示します。ログ、公開Issue、外部AI、Subagent指示へ貼らないでください。`audit` と `consent` はkey名、action、固定purpose codeまたは`[redacted]`、rawを返したかどうかを記録します。`audit summary`の`operation_outcomes`は完了したdelivery、拒否、判定不能を集計し、`incomplete_operations`は`prepared`または`committed`のまま止まった操作を示します。判定不能なraw操作は自動再試行せず、人間がstateとauditを確認してください。exact purposeは照合用digestへ束縛しますが、全文もraw値も記録しません。表示可能なcodeは `local_draft`、`profile_setup`、`profile_update`、`profile_cleanup`、`encryption_migration`、`test_dummy` に限定されます。
+`get` と `env` はraw値を出し、stderrに警告を表示します。出力の文字コードで値を表現できない場合、エラーには値を含めません。`get` / `env` や `set` / `unset` で出力先の切断を検出した場合は、監査に `outcome_unknown` を記録します。ログ、公開Issue、外部AI、Subagent指示へ貼らないでください。`audit` と `consent` はkey名、action、固定purpose codeまたは`[redacted]`、rawを返したかどうかを記録します。`audit summary`の`operation_outcomes`は完了したdelivery、拒否、判定不能を集計し、同意不足などで単発の監査イベントを残した `get` と `env` の拒否も数えます。`incomplete_operations`は`prepared`または`committed`のまま止まった操作を示します。判定不能なraw操作は自動再試行せず、人間がstateとauditを確認してください。exact purposeは照合用digestへ束縛しますが、全文もraw値も記録しません。表示可能なcodeは `local_draft`、`profile_setup`、`profile_update`、`profile_cleanup`、`encryption_migration`、`test_dummy` に限定されます。
 
 保存時暗号化の状態確認:
 
@@ -358,7 +360,7 @@ agent-personal-vault check
 apv-gui --open
 ```
 
-GUIは `127.0.0.1` にだけbindし、起動ごとに5分間・1回限りのbootstrap URLを発行します。最初のアクセス後はtokenをURLから除去し、15分で失効するlocalhost session cookieと、起動時に開いたタブだけが持つ鍵へ切り替えます。操作できるのは起動時に開いたタブだけで、同じタブの再読み込みはできますが、URLを別のタブへ貼っても操作できません。session失効後に続ける場合はGUI processを再起動してください。`--open` はbootstrap URLを直接渡さず、本人だけが読める一時HTMLファイルをブラウザで開きます。ブラウザがそのファイルを開けない場合（sandbox化されたブラウザなど）は、端末に表示される `url:` を同じOSユーザーのブラウザへ貼ってください。必要な時だけ起動し、作業後は `Ctrl-C` で停止してください。保留中の同意リクエストはGUI右側で承認/拒否できます。マスク中は入力値の断片、選択値、派生氏名を表示しません。GUIでのプロフィール表示と保存は、raw値なしの監査ログに記録されます。
+GUIは `127.0.0.1` にだけbindし、起動ごとに5分間・1回限りのbootstrap URLを発行します。最初のアクセス後はtokenをURLから除去し、15分で失効するlocalhost session cookieと、起動時に開いたタブだけが持つ鍵へ切り替えます。操作できるのは起動時に開いたタブだけで、同じタブの再読み込みはできますが、URLを別のタブへ貼っても操作できません。session失効後に続ける場合はGUI processを再起動してください。`--open` はbootstrap URLを直接渡さず、本人だけが読める一時HTMLファイルをブラウザで開きます。ブラウザがそのファイルを開けない場合（sandbox化されたブラウザなど）は、端末に表示される `url:` を同じOSユーザーのブラウザへ貼ってください。必要な時だけ起動し、作業後は `Ctrl-C` で停止してください。保留中の同意リクエストはGUI右側で承認/拒否できます。マスク中は入力値の断片、選択値、派生氏名を表示しません。GUIでのプロフィール表示と保存は、raw値なしの監査ログに記録されます。プロフィールの保存中に加えた編集は入力欄に保たれ、先の保存が成功すると続けて自動保存されます。平文への保存には事前確認が必要です。
 
 ## AIエージェント向け安全手順
 

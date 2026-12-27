@@ -121,6 +121,9 @@ def write_sidecar_bytes(
 ) -> None:
     with kdf_write_guard(vault_path):
         protect, passphrase, profile = _sidecar_protection(vault_path, passphrase)
+        # Sibling vaults share sidecar names. Only an explicit migration may remove protection.
+        if not protect and sidecar_is_encrypted(path, kind=kind):
+            raise ValueError("encrypted metadata cannot be updated through a plaintext vault")
         commit_prepared_sidecar(
             prepare_sidecar_write(
                 path,

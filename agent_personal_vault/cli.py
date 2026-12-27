@@ -163,7 +163,7 @@ def command_get(args: argparse.Namespace) -> None:
             "# WARNING: this prints one raw personal value. Do not paste it into logs, public issues, or remote agents.",
             file=sys.stderr,
         )
-        print(value)
+        print(value, flush=True)
     except (BrokenPipeError, OSError):
         operation.try_outcome_unknown(raw_returned=True)
         raise
@@ -188,7 +188,7 @@ def command_set(args: argparse.Namespace) -> None:
     write_store(store, path)
     operation.committed()
     try:
-        print(f"saved: {key}")
+        print(f"saved: {key}", flush=True)
     except (BrokenPipeError, OSError):
         operation.try_outcome_unknown()
         raise
@@ -207,7 +207,7 @@ def command_unset(args: argparse.Namespace) -> None:
     write_store(store, path)
     operation.committed()
     try:
-        print(f"cleared: {key}")
+        print(f"cleared: {key}", flush=True)
     except (BrokenPipeError, OSError):
         operation.try_outcome_unknown()
         raise
@@ -238,7 +238,7 @@ def command_env(args: argparse.Namespace) -> None:
             "# WARNING: this is a human-only bulk raw export. Do not paste it into logs, public issues, or remote agents.",
             file=sys.stderr,
         )
-        print("\n".join(lines))
+        print("\n".join(lines), flush=True)
     except (BrokenPipeError, OSError):
         operation.try_outcome_unknown(raw_returned=bool(lines))
         raise
@@ -382,7 +382,7 @@ def command_encryption(args: argparse.Namespace) -> None:
                 raise
             operation.committed()
             try:
-                print("encrypted: true")
+                print("encrypted: true", flush=True)
             except (BrokenPipeError, OSError):
                 operation.try_outcome_unknown()
                 raise
@@ -426,7 +426,7 @@ def command_encryption(args: argparse.Namespace) -> None:
                 raise
             operation.committed()
             try:
-                print("encrypted: false")
+                print("encrypted: false", flush=True)
             except (BrokenPipeError, OSError):
                 operation.try_outcome_unknown()
                 raise
@@ -461,7 +461,7 @@ def command_encryption(args: argparse.Namespace) -> None:
             commit_audit_sidecar_migration(prepared_audit, vault_path=path)
             operation.committed()
             try:
-                print("sidecars_encrypted: true")
+                print("sidecars_encrypted: true", flush=True)
             except (BrokenPipeError, OSError):
                 operation.try_outcome_unknown()
                 raise
@@ -730,6 +730,8 @@ def safe_cli_error(exc: Exception) -> str:
         return "vault parent path is not a directory"
     if isinstance(exc, PermissionError):
         return "permission denied"
+    if isinstance(exc, UnicodeEncodeError):
+        return "text cannot be encoded using the current encoding"
     if isinstance(exc, (ResourceLimitError, UnicodeDecodeError)):
         return "input or state exceeds the supported resource limit"
     message = str(exc)

@@ -155,6 +155,9 @@ const form = document.getElementById("form");
 let fields = {{}};
 let masked = false;
 let dirty = false;
+let editVersion = 0;
+let profileRead = 0;
+let saving = false;
 let timer = null;
 let storageContext = "";
 let storageProtection = "plain-json";
@@ -286,23 +289,46 @@ function requiresPlaintextAcknowledgement() {{ return storageProtection === "pla
 function scheduleSave() {{
   clearTimeout(timer);
   if (requiresPlaintextAcknowledgement()) {{ setState("未保存（保存確認が必要）"); return; }}
-  timer = setTimeout(() => save(false).catch(err => {{ plaintextAcknowledgedContext=""; setState(err.message); }}), 900);
+  timer = setTimeout(() => save(false).catch(err => setState(err.message)), 900);
 }}
-async function load() {{
+async function loadProfile(status = "保存済み") {{
+  const version = editVersion;
+  const read = ++profileRead;
   const data = await api("/api/profile/view", {{method:"POST"}});
+  if (version !== editVersion || read !== profileRead) return false;
   const nextContext = String(data.storage_context || "");
   if (storageContext && storageContext !== nextContext) plaintextAcknowledgedContext = "";
   storageContext = nextContext;
   storageProtection = String(data.storage_protection || "plain-json");
   revision = Number.isInteger(data.revision) ? data.revision : 0;
   fields = data.fields || {{}};
-  render(); await loadConsentRequests(); await loadAudit(); dirty=false; setState("保存済み");
+  clearTimeout(timer);
+  render(); dirty=false; setState(status);
+  return true;
+}}
+async function loadPanels() {{
+  await loadConsentRequests(); await loadAudit();
+}}
+async function load() {{
+  if (saving) return;
+  clearTimeout(timer);
+  if (await loadProfile()) await loadPanels();
 }}
 async function acknowledgeStorage() {{
   await api("/api/storage/acknowledge", {{method:"POST", headers:{{"Content-Type":"application/json"}}, body:JSON.stringify({{storage_context:storageContext}})}});
   plaintextAcknowledgedContext = storageContext;
 }}
 async function save(show=true) {{
+  if (saving) return;
+  saving = true;
+  try {{
+    if (!await saveProfile(show)) return;
+  }} finally {{
+    saving = false;
+  }}
+  await loadPanels();
+}}
+async function saveProfile(show) {{
   clearTimeout(timer);
   if (show) {{
     if (requiresPlaintextAcknowledgement()) {{
@@ -313,20 +339,34 @@ async function save(show=true) {{
   }}
   if (requiresPlaintextAcknowledgement()) {{ setState("未保存（保存確認が必要）"); return; }}
   fields = collect();
+  const sentVersion = editVersion;
+  profileRead++;
   setState("保存中");
   try {{
-    await api("/api/profile", {{method:"POST", headers:{{"Content-Type":"application/json"}}, body:JSON.stringify({{fields, revision, storage_context:storageContext}})}});
+    const result = await api("/api/profile", {{method:"POST", headers:{{"Content-Type":"application/json"}}, body:JSON.stringify({{fields, revision, storage_context:storageContext}})}});
+    if (!result.ok || !Number.isInteger(result.revision)) throw new Error("保存結果を確認できません");
+    revision = result.revision;
   }} catch (err) {{
     plaintextAcknowledgedContext = "";
     throw err;
   }}
-  dirty=false; setState(show ? "保存しました" : "保存済み");
-  await load();
+  try {{
+    // Only reload normalized fields if they still match the submitted edit.
+    if (sentVersion === editVersion) {{
+      dirty = false;
+      const status = show ? "保存しました" : "保存済み";
+      setState(status);
+      await loadProfile(status);
+    }}
+  }} finally {{
+    if (dirty) scheduleSave();
+  }}
+  return true;
 }}
 document.getElementById("save").addEventListener("click", e => {{ e.preventDefault(); save(true).catch(err => setState(err.message)); }});
 document.getElementById("reload").addEventListener("click", e => {{ e.preventDefault(); load().catch(err => setState(err.message)); }});
 document.getElementById("mask").addEventListener("click", e => {{ e.preventDefault(); fields=collect(); masked=!masked; render(); }});
-form.addEventListener("input", () => {{ fields=collect(); dirty=true; setState("未保存"); updateSide(); scheduleSave(); }});
+form.addEventListener("input", () => {{ fields=collect(); editVersion++; dirty=true; setState("未保存"); updateSide(); scheduleSave(); }});
 window.addEventListener("beforeunload", e => {{ if (dirty) {{ e.preventDefault(); e.returnValue=""; }} }});
 load().catch(err => setState(err.message));
 </script>
