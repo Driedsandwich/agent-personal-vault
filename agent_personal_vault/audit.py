@@ -533,6 +533,7 @@ def audit_summary(vault_path: Path, *, passphrase: str | None = None) -> dict[st
     by_action: dict[str, int] = {}
     raw_by_key: dict[str, int] = {}
     operation_states: dict[str, str] = {}
+    standalone_denials = 0
     for event in events:
         operation_id = event.get("operation_id")
         operation_state = event.get("operation_state")
@@ -540,6 +541,9 @@ def audit_summary(vault_path: Path, *, passphrase: str | None = None) -> dict[st
             operation_states[operation_id] = operation_state
             if operation_state not in {"delivered", "rejected", "outcome_unknown"}:
                 continue
+        elif operation_id is None and operation_state is None and event.get("outcome") == "denied":
+            # A refused get or env has no state change and writes just one event.
+            standalone_denials += 1
         action = str(event.get("action") or "")
         by_action[action] = by_action.get(action, 0) + 1
         if event.get("raw_returned"):
@@ -558,7 +562,7 @@ def audit_summary(vault_path: Path, *, passphrase: str | None = None) -> dict[st
         "integrity_warning": result["integrity_warning"],
         "operation_outcomes": {
             "delivered": delivered_operations,
-            "rejected": rejected_operations,
+            "rejected": rejected_operations + standalone_denials,
             "outcome_unknown": explicit_unknown + incomplete_operations,
         },
         "incomplete_operations": incomplete_operations,
