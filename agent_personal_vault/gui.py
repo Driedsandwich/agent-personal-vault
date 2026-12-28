@@ -157,7 +157,8 @@ let masked = false;
 let dirty = false;
 let editVersion = 0;
 let profileRead = 0;
-let saving = false;
+let saving = null;
+let reloading = null;
 let timer = null;
 let storageContext = "";
 let storageProtection = "plain-json";
@@ -310,21 +311,36 @@ async function loadPanels() {{
   await loadConsentRequests(); await loadAudit();
 }}
 async function load() {{
-  if (saving) return;
-  clearTimeout(timer);
-  if (await loadProfile()) await loadPanels();
+  const version = editVersion;
+  const request = {{version, autosaveDue: reloading?.version === version && reloading.autosaveDue}};
+  reloading = request;
+  try {{
+    if (saving) await saving.catch(() => {{}});
+    if (reloading !== request || version !== editVersion || !await loadProfile()) return;
+  }} finally {{
+    if (reloading === request) {{
+      reloading = null;
+      // A successful reload clears dirty. A failed reload leaves the edit pending.
+      if (request.autosaveDue && dirty && version === editVersion) scheduleSave();
+    }}
+  }}
+  await loadPanels();
 }}
 async function acknowledgeStorage() {{
   await api("/api/storage/acknowledge", {{method:"POST", headers:{{"Content-Type":"application/json"}}, body:JSON.stringify({{storage_context:storageContext}})}});
   plaintextAcknowledgedContext = storageContext;
 }}
 async function save(show=true) {{
-  if (saving) return;
-  saving = true;
+  if (!show && reloading?.version === editVersion) {{
+    reloading.autosaveDue = true;
+    return;
+  }}
+  if (saving || (!show && !dirty)) return;
+  saving = saveProfile(show);
   try {{
-    if (!await saveProfile(show)) return;
+    if (!await saving) return;
   }} finally {{
-    saving = false;
+    saving = null;
   }}
   await loadPanels();
 }}

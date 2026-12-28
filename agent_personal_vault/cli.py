@@ -350,6 +350,7 @@ def command_encryption(args: argparse.Namespace) -> None:
                 action="encrypt",
                 purpose=args.purpose,
                 sidecar_passphrase=passphrase,
+                preserve_sidecar_encryption=True,
             )
             try:
                 if strength_issue is not None and not args.allow_weak_passphrase:
