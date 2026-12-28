@@ -254,6 +254,7 @@ class AuditOperation:
     human_operated: bool | None = None
     request_id: str | None = None
     sidecar_passphrase: str | None = field(default=None, repr=False)
+    preserve_sidecar_encryption: bool = False
 
     def _record(
         self,
@@ -278,6 +279,7 @@ class AuditOperation:
             operation_id=self.operation_id,
             operation_state=state,
             sidecar_passphrase=self.sidecar_passphrase,
+            preserve_sidecar_encryption=self.preserve_sidecar_encryption,
         )
 
     def committed(self) -> dict[str, Any]:
@@ -323,6 +325,7 @@ def begin_audit_operation(
     human_operated: bool | None = None,
     request_id: str | None = None,
     sidecar_passphrase: str | None = None,
+    preserve_sidecar_encryption: bool = False,
 ) -> AuditOperation:
     operation = AuditOperation(
         vault_path=vault_path,
@@ -336,6 +339,7 @@ def begin_audit_operation(
         human_operated=human_operated,
         request_id=request_id,
         sidecar_passphrase=sidecar_passphrase,
+        preserve_sidecar_encryption=preserve_sidecar_encryption,
     )
     operation._record("prepared", outcome="pending")
     return operation
@@ -357,6 +361,7 @@ def write_audit_event(
     operation_id: str | None = None,
     operation_state: str | None = None,
     sidecar_passphrase: str | None = None,
+    preserve_sidecar_encryption: bool = False,
 ) -> dict[str, Any]:
     path = audit_path(vault_path)
     event: dict[str, Any] = {
@@ -406,6 +411,7 @@ def write_audit_event(
             vault_path=vault_path,
             kind="audit",
             passphrase=sidecar_passphrase,
+            preserve_existing_encryption=preserve_sidecar_encryption,
         )
     return event
 
@@ -541,7 +547,12 @@ def audit_summary(vault_path: Path, *, passphrase: str | None = None) -> dict[st
             operation_states[operation_id] = operation_state
             if operation_state not in {"delivered", "rejected", "outcome_unknown"}:
                 continue
-        elif operation_id is None and operation_state is None and event.get("outcome") == "denied":
+        elif (
+            operation_id is None
+            and operation_state is None
+            and event.get("outcome") == "denied"
+            and event.get("action") in ("get", "env_bulk_export")
+        ):
             # A refused get or env has no state change and writes just one event.
             standalone_denials += 1
         action = str(event.get("action") or "")

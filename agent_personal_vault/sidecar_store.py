@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -118,23 +118,27 @@ def write_sidecar_bytes(
     vault_path: Path,
     kind: str,
     passphrase: str | None = None,
+    preserve_existing_encryption: bool = False,
 ) -> None:
     with kdf_write_guard(vault_path):
         protect, passphrase, profile = _sidecar_protection(vault_path, passphrase)
         # Sibling vaults share sidecar names. Only an explicit migration may remove protection.
-        if not protect and sidecar_is_encrypted(path, kind=kind):
+        keep_encrypted = not protect and sidecar_is_encrypted(path, kind=kind)
+        if keep_encrypted and not preserve_existing_encryption:
             raise ValueError("encrypted metadata cannot be updated through a plaintext vault")
-        commit_prepared_sidecar(
-            prepare_sidecar_write(
-                path,
-                payload,
-                vault_path=vault_path,
-                kind=kind,
-                encrypted=protect,
-                passphrase=passphrase,
-                profile=profile,
-            )
+        prepared = prepare_sidecar_write(
+            path,
+            payload,
+            vault_path=vault_path,
+            kind=kind,
+            encrypted=protect or keep_encrypted,
+            passphrase=passphrase,
+            profile=profile,
         )
+        if keep_encrypted:
+            # The encryption command journals its intent before converting the vault.
+            prepared = replace(prepared, expected_profile=None)
+        commit_prepared_sidecar(prepared)
 
 
 def _sidecar_source_digest(path: Path) -> str | None:
