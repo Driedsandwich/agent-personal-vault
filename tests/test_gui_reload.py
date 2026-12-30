@@ -22,7 +22,9 @@ function element(id) {
       style: {},
       querySelectorAll: () => [],
       querySelector: selector => selector === '[data-key="NOTES"]' ? note : null,
+      get innerHTML() { return this.html; },
       set innerHTML(html) {
+        this.html = html;
         if (id === "form") note.value = html.match(/<textarea data-key="NOTES">(.*?)<\/textarea>/s)[1];
       },
       addEventListener: (event, fn) => { handlers[event] = fn; },
@@ -38,6 +40,17 @@ const profile = {
   fields: {NOTES: "stored"}, revision: 1, storage_context: "dummy", storage_protection: "encrypted"
 };
 let timerCallback, holdWrite, failRead;
+function delayNextAudit() {
+  const original = fetch;
+  let respond;
+  const response = new Promise(resolve => { respond = resolve; });
+  fetch = (path, options) => {
+    if (path !== "/api/audit") return original(path, options);
+    fetch = original;
+    return response;
+  };
+  return data => respond({ok: !data.error, status: data.error ? 503 : 200, json: async () => data});
+}
 const setTimeout = callback => { timerCallback = callback; return callback; };
 const clearTimeout = handle => { if (handle === timerCallback) timerCallback = null; };
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -110,6 +123,68 @@ setImmediate(async () => {
   await runTimer();
   assert.equal(profile.fields.NOTES, "first save");
   assert.equal(note.value, "first save");
+  console.log("scenario complete");
+});
+""")
+
+    def test_late_audit_failure_preserves_newer_autosave_status(self) -> None:
+        self.run_scenario(r"""
+setImmediate(async () => {
+  const respond = delayNextAudit();
+  edit("first save");
+  click("save");
+  await tick();
+  edit("追記");
+  await runTimer();
+  assert.equal(element("state").textContent, "保存済み");
+  respond({error: "old audit unavailable"});
+  await tick();
+  assert.equal(element("state").textContent, "保存済み");
+  assert.equal(profile.fields.NOTES, "追記");
+  assert.equal(profile.revision, 3);
+  console.log("scenario complete");
+});
+""")
+
+    def test_late_audit_failure_preserves_unsaved_edit_status(self) -> None:
+        self.run_scenario(r"""
+setImmediate(async () => {
+  const respond = delayNextAudit();
+  click("reload");
+  await tick();
+  edit("追記");
+  respond({error: "old audit unavailable"});
+  await tick();
+  assert.equal(element("state").textContent, "未保存");
+  await runTimer();
+  assert.equal(profile.fields.NOTES, "追記");
+  console.log("scenario complete");
+});
+""")
+
+    def test_reload_keeps_the_latest_audit_and_reports_current_errors(self) -> None:
+        self.run_scenario(r"""
+setImmediate(async () => {
+  const summary = element("auditSummary");
+  const events = element("auditEvents");
+  const older = delayNextAudit();
+  click("reload");
+  await tick();
+  const newer = delayNextAudit();
+  click("reload");
+  await tick();
+  newer({summary: {events: 12}, events: [{action: "profile_save"}]});
+  await tick();
+  older({summary: {events: 9}, events: [{action: "profile_view"}]});
+  await tick();
+  assert.match(summary.innerHTML, /<strong>12<\/strong>/);
+  assert.match(events.innerHTML, /profile_save/);
+  const latest = delayNextAudit();
+  click("reload");
+  await tick();
+  latest({error: "current audit unavailable"});
+  await tick();
+  assert.equal(element("state").textContent, "current audit unavailable");
   console.log("scenario complete");
 });
 """)

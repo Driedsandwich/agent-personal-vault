@@ -157,6 +157,7 @@ let masked = false;
 let dirty = false;
 let editVersion = 0;
 let profileRead = 0;
+let auditRead = 0;
 let saving = null;
 let reloading = null;
 let timer = null;
@@ -190,6 +191,9 @@ function derived() {{
   }};
 }}
 function setState(text) {{ document.getElementById("state").textContent = text; }}
+function showError(error, id = "state") {{
+  if (!error.staleAudit) document.getElementById(id).textContent = error.message;
+}}
 function collect() {{
   if (masked) return fields;
   const next = {{...fields}};
@@ -249,7 +253,7 @@ async function loadConsentRequests() {{
   node.querySelectorAll("[data-consent-id][data-consent-decision]").forEach(button => {{
     button.addEventListener("click", () => {{
       decideConsent(button.dataset.consentId || "", button.dataset.consentDecision || "").catch(error => {{
-        document.getElementById("consentResult").textContent = error.message;
+        showError(error, "consentResult");
       }});
     }});
   }});
@@ -269,7 +273,15 @@ async function decideConsent(id, decision) {{
   await loadAudit();
 }}
 async function loadAudit() {{
-  const data = await api("/api/audit");
+  const read = ++auditRead;
+  const version = editVersion;
+  const profile = profileRead;
+  const data = await api("/api/audit").catch(error => {{
+    // Keep the rejection for callers, but don't replace a newer status in the UI.
+    error.staleAudit = read !== auditRead || version !== editVersion || profile !== profileRead;
+    throw error;
+  }});
+  if (read !== auditRead) return;
   const summary = data.summary || {{}};
   const events = data.events || [];
   const byAction = summary.by_action || {{}};
@@ -290,7 +302,7 @@ function requiresPlaintextAcknowledgement() {{ return storageProtection === "pla
 function scheduleSave() {{
   clearTimeout(timer);
   if (requiresPlaintextAcknowledgement()) {{ setState("未保存（保存確認が必要）"); return; }}
-  timer = setTimeout(() => save(false).catch(err => setState(err.message)), 900);
+  timer = setTimeout(() => save(false).catch(showError), 900);
 }}
 async function loadProfile(status = "保存済み") {{
   const version = editVersion;
@@ -379,12 +391,12 @@ async function saveProfile(show) {{
   }}
   return true;
 }}
-document.getElementById("save").addEventListener("click", e => {{ e.preventDefault(); save(true).catch(err => setState(err.message)); }});
-document.getElementById("reload").addEventListener("click", e => {{ e.preventDefault(); load().catch(err => setState(err.message)); }});
+document.getElementById("save").addEventListener("click", e => {{ e.preventDefault(); save(true).catch(showError); }});
+document.getElementById("reload").addEventListener("click", e => {{ e.preventDefault(); load().catch(showError); }});
 document.getElementById("mask").addEventListener("click", e => {{ e.preventDefault(); fields=collect(); masked=!masked; render(); }});
 form.addEventListener("input", () => {{ fields=collect(); editVersion++; dirty=true; setState("未保存"); updateSide(); scheduleSave(); }});
 window.addEventListener("beforeunload", e => {{ if (dirty) {{ e.preventDefault(); e.returnValue=""; }} }});
-load().catch(err => setState(err.message));
+load().catch(showError);
 </script>
 </body>
 </html>"""
